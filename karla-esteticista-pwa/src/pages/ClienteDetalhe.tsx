@@ -1,12 +1,14 @@
-import { ArrowLeft, Camera, ImageOff, Phone, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Camera, ImageOff, MapPin, Phone, Plus, Syringe, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState } from '../components/EmptyState'
+import { FaceDiagram } from '../components/FaceDiagram'
+import { MapaBotoxEditor } from '../components/MapaBotoxEditor'
 import { Field, Modal, inputClass } from '../components/Modal'
 import { PhotoCapture } from '../components/PhotoCapture'
 import { useData } from '../context/DataContext'
-import type { FotoRegistro, TipoFoto } from '../db/types'
+import type { FotoRegistro, MapaBotox, PontoAplicacao, TipoFoto } from '../db/types'
 import { formatDateBR, todayISO } from '../utils'
 
 const emptyFotoForm = {
@@ -19,13 +21,17 @@ const emptyFotoForm = {
 export function ClienteDetalhe() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { clientes, agendamentos, servicos, fotos, addFoto, deleteFoto } = useData()
+  const { clientes, agendamentos, servicos, fotos, addFoto, deleteFoto, mapasBotox, addMapaBotox, updateMapaBotox, deleteMapaBotox } =
+    useData()
 
   const cliente = clientes.find((c) => c.id === id)
   const [mostrarFotoForm, setMostrarFotoForm] = useState(false)
   const [fotoForm, setFotoForm] = useState(emptyFotoForm)
   const [fotoParaExcluir, setFotoParaExcluir] = useState<FotoRegistro | null>(null)
   const [fotoAmpliada, setFotoAmpliada] = useState<FotoRegistro | null>(null)
+  const [editorMapaAberto, setEditorMapaAberto] = useState(false)
+  const [mapaEditando, setMapaEditando] = useState<MapaBotox | null>(null)
+  const [mapaParaExcluir, setMapaParaExcluir] = useState<MapaBotox | null>(null)
 
   const historico = useMemo(
     () =>
@@ -37,6 +43,10 @@ export function ClienteDetalhe() {
   const fotosCliente = useMemo(
     () => fotos.filter((f) => f.clienteId === id).sort((a, b) => b.data.localeCompare(a.data)),
     [fotos, id]
+  )
+  const mapasCliente = useMemo(
+    () => mapasBotox.filter((m) => m.clienteId === id).sort((a, b) => b.data.localeCompare(a.data)),
+    [mapasBotox, id]
   )
 
   function servicoNome(sid?: string) {
@@ -60,6 +70,33 @@ export function ClienteDetalhe() {
     if (!fotoParaExcluir) return
     await deleteFoto(fotoParaExcluir.id)
     setFotoParaExcluir(null)
+  }
+
+  function abrirNovoMapa() {
+    setMapaEditando(null)
+    setEditorMapaAberto(true)
+  }
+
+  function abrirEdicaoMapa(m: MapaBotox) {
+    setMapaEditando(m)
+    setEditorMapaAberto(true)
+  }
+
+  async function salvarMapa(dados: { data: string; produto: string; observacoes: string; pontos: PontoAplicacao[] }) {
+    if (!id) return
+    if (mapaEditando) {
+      await updateMapaBotox(mapaEditando.id, dados)
+    } else {
+      await addMapaBotox({ clienteId: id, ...dados })
+    }
+    setEditorMapaAberto(false)
+    setMapaEditando(null)
+  }
+
+  async function confirmarExclusaoMapa() {
+    if (!mapaParaExcluir) return
+    await deleteMapaBotox(mapaParaExcluir.id)
+    setMapaParaExcluir(null)
   }
 
   if (!cliente) {
@@ -158,6 +195,49 @@ export function ClienteDetalhe() {
                   onClick={() => setFotoParaExcluir(f)}
                   className="absolute -right-1 -top-1 rounded-full bg-red-600 p-1 text-white shadow"
                   aria-label="Excluir foto"
+                >
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-bold text-gray-900">Mapa de aplicação</h2>
+          <button
+            onClick={abrirNovoMapa}
+            className="flex items-center gap-1 rounded-full bg-brand-600 px-3 py-1.5 text-sm font-medium text-white"
+          >
+            <Syringe size={14} /> Novo mapa
+          </button>
+        </div>
+
+        {mapasCliente.length === 0 ? (
+          <EmptyState icon={MapPin} title="Nenhum mapa registrado" subtitle="Marque visualmente os pontos de aplicação no rosto." />
+        ) : (
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {mapasCliente.map((m) => (
+              <div key={m.id} className="relative rounded-xl bg-white p-2 shadow-sm">
+                <button className="block w-full" onClick={() => abrirEdicaoMapa(m)}>
+                  <FaceDiagram>
+                    {m.pontos.map((p, i) => (
+                      <div
+                        key={p.id}
+                        className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-600 ring-1 ring-white"
+                        style={{ left: `${p.x}%`, top: `${p.y}%` }}
+                      >
+                        <span className="sr-only">Ponto {i + 1}</span>
+                      </div>
+                    ))}
+                  </FaceDiagram>
+                  <p className="mt-1 truncate text-center text-xs font-medium text-gray-600">{formatDateBR(m.data)}</p>
+                  <p className="truncate text-center text-[11px] text-gray-400">{m.pontos.length} ponto(s)</p>
+                </button>
+                <button
+                  onClick={() => setMapaParaExcluir(m)}
+                  className="absolute -right-1 -top-1 rounded-full bg-red-600 p-1 text-white shadow"
+                  aria-label="Excluir mapa"
                 >
                   <Trash2 size={12} />
                 </button>
@@ -287,6 +367,29 @@ export function ClienteDetalhe() {
           danger
           onConfirm={confirmarExclusaoFoto}
           onCancel={() => setFotoParaExcluir(null)}
+        />
+      )}
+
+      {editorMapaAberto && (
+        <MapaBotoxEditor
+          clienteNome={cliente.nome}
+          mapaExistente={mapaEditando ?? undefined}
+          onClose={() => {
+            setEditorMapaAberto(false)
+            setMapaEditando(null)
+          }}
+          onSave={salvarMapa}
+        />
+      )}
+
+      {mapaParaExcluir && (
+        <ConfirmDialog
+          title="Excluir mapa"
+          message={`Tem certeza que deseja excluir o mapa de ${formatDateBR(mapaParaExcluir.data)}?`}
+          confirmLabel="Excluir"
+          danger
+          onConfirm={confirmarExclusaoMapa}
+          onCancel={() => setMapaParaExcluir(null)}
         />
       )}
     </div>

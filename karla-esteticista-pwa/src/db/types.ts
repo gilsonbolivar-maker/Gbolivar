@@ -68,3 +68,24 @@ export interface ConfigNegocio {
   telefone: string
   nomeNegocio: string
 }
+
+// Ponto marcado no rosto (mapa de aplicação de botox/toxina). x e y são
+// porcentagem (0-100) da posição dentro do diagrama do rosto, o que faz o
+// marcador funcionar em qualquer tamanho de tela.
+export interface PontoAplicacao {
+  id: string
+  x: number
+  y: number
+  regiao?: string
+  unidades?: number
+}
+
+export interface MapaBotox {
+  id: string
+  clienteId: string
+  data: string // YYYY-MM-DD
+  produto?: string
+  pontos: PontoAplicacao[]
+  observacoes?: string
+  criadoEm: string
+}

@@ -5,6 +5,7 @@ import type {
   Cliente,
   ConfigNegocio,
   FotoRegistro,
+  MapaBotox,
   Pagamento,
   Servico
 } from '../db/types'
@@ -24,6 +25,7 @@ interface DataContextValue {
   agendamentos: Agendamento[]
   pagamentos: Pagamento[]
   fotos: FotoRegistro[]
+  mapasBotox: MapaBotox[]
   config: ConfigNegocio
 
   addCliente: (c: Omit<Cliente, 'id' | 'criadoEm'>) => Promise<Cliente>
@@ -44,6 +46,10 @@ interface DataContextValue {
   addFoto: (f: Omit<FotoRegistro, 'id' | 'criadoEm'>) => Promise<FotoRegistro>
   deleteFoto: (id: string) => Promise<void>
 
+  addMapaBotox: (m: Omit<MapaBotox, 'id' | 'criadoEm'>) => Promise<MapaBotox>
+  updateMapaBotox: (id: string, m: Partial<MapaBotox>) => Promise<void>
+  deleteMapaBotox: (id: string) => Promise<void>
+
   updateConfig: (c: Partial<ConfigNegocio>) => void
 }
 
@@ -56,6 +62,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([])
   const [pagamentos, setPagamentos] = useState<Pagamento[]>([])
   const [fotos, setFotos] = useState<FotoRegistro[]>([])
+  const [mapasBotox, setMapasBotox] = useState<MapaBotox[]>([])
   const [config, setConfig] = useState<ConfigNegocio>(() => {
     try {
       const raw = localStorage.getItem(CONFIG_KEY)
@@ -69,12 +76,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     async function load() {
       const db = await getDb()
-      const [c, s, a, p, f] = await Promise.all([
+      const [c, s, a, p, f, m] = await Promise.all([
         db.getAll('clientes'),
         db.getAll('servicos'),
         db.getAll('agendamentos'),
         db.getAll('pagamentos'),
-        db.getAll('fotos')
+        db.getAll('fotos'),
+        db.getAll('mapasBotox')
       ])
       if (cancelled) return
       setClientes(c.sort((x, y) => x.nome.localeCompare(y.nome)))
@@ -82,6 +90,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setAgendamentos(a.sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora)))
       setPagamentos(p.sort((x, y) => y.data.localeCompare(x.data)))
       setFotos(f)
+      setMapasBotox(m.sort((x, y) => y.data.localeCompare(x.data)))
       setLoading(false)
     }
     load()
@@ -109,7 +118,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const deleteCliente = useCallback(async (id: string) => {
     const db = await getDb()
-    const tx = db.transaction(['clientes', 'agendamentos', 'pagamentos', 'fotos'], 'readwrite')
+    const tx = db.transaction(['clientes', 'agendamentos', 'pagamentos', 'fotos', 'mapasBotox'], 'readwrite')
     await tx.objectStore('clientes').delete(id)
     const ags = await tx.objectStore('agendamentos').index('clienteId').getAllKeys(id)
     for (const k of ags) await tx.objectStore('agendamentos').delete(k)
@@ -117,11 +126,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     for (const k of pgs) await tx.objectStore('pagamentos').delete(k)
     const fts = await tx.objectStore('fotos').index('clienteId').getAllKeys(id)
     for (const k of fts) await tx.objectStore('fotos').delete(k)
+    const mps = await tx.objectStore('mapasBotox').index('clienteId').getAllKeys(id)
+    for (const k of mps) await tx.objectStore('mapasBotox').delete(k)
     await tx.done
     setClientes((prev) => prev.filter((x) => x.id !== id))
     setAgendamentos((prev) => prev.filter((x) => x.clienteId !== id))
     setPagamentos((prev) => prev.filter((x) => x.clienteId !== id))
     setFotos((prev) => prev.filter((x) => x.clienteId !== id))
+    setMapasBotox((prev) => prev.filter((x) => x.clienteId !== id))
   }, [])
 
   const addServico = useCallback(async (s: Omit<Servico, 'id' | 'criadoEm'>) => {
@@ -200,6 +212,29 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setFotos((prev) => prev.filter((x) => x.id !== id))
   }, [])
 
+  const addMapaBotox = useCallback(async (m: Omit<MapaBotox, 'id' | 'criadoEm'>) => {
+    const db = await getDb()
+    const novo: MapaBotox = { ...m, id: newId(), criadoEm: new Date().toISOString() }
+    await db.put('mapasBotox', novo)
+    setMapasBotox((prev) => [...prev, novo].sort((x, y) => y.data.localeCompare(x.data)))
+    return novo
+  }, [])
+
+  const updateMapaBotox = useCallback(async (id: string, m: Partial<MapaBotox>) => {
+    const db = await getDb()
+    const atual = await db.get('mapasBotox', id)
+    if (!atual) return
+    const atualizado = { ...atual, ...m }
+    await db.put('mapasBotox', atualizado)
+    setMapasBotox((prev) => prev.map((x) => (x.id === id ? atualizado : x)).sort((x, y) => y.data.localeCompare(x.data)))
+  }, [])
+
+  const deleteMapaBotox = useCallback(async (id: string) => {
+    const db = await getDb()
+    await db.delete('mapasBotox', id)
+    setMapasBotox((prev) => prev.filter((x) => x.id !== id))
+  }, [])
+
   const updateConfig = useCallback((c: Partial<ConfigNegocio>) => {
     setConfig((prev) => {
       const next = { ...prev, ...c }
@@ -216,6 +251,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       agendamentos,
       pagamentos,
       fotos,
+      mapasBotox,
       config,
       addCliente,
       updateCliente,
@@ -230,6 +266,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deletePagamento,
       addFoto,
       deleteFoto,
+      addMapaBotox,
+      updateMapaBotox,
+      deleteMapaBotox,
       updateConfig
     }),
     [
@@ -239,6 +278,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       agendamentos,
       pagamentos,
       fotos,
+      mapasBotox,
       config,
       addCliente,
       updateCliente,
@@ -253,6 +293,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       deletePagamento,
       addFoto,
       deleteFoto,
+      addMapaBotox,
+      updateMapaBotox,
+      deleteMapaBotox,
       updateConfig
     ]
   )
