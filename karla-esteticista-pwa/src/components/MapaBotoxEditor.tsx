@@ -1,15 +1,9 @@
-import { ArrowLeft, Trash2, Undo2 } from 'lucide-react'
+import { ArrowLeft, Minus, Pill, Plus, Trash2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { FaceDiagram } from './FaceDiagram'
-import { inputClass } from './Modal'
+import { Field, Modal, inputClass } from './Modal'
 import { newId } from '../db/db'
 import type { MapaBotox, PontoAplicacao } from '../db/types'
-
-// inputClass já vem com w-full, o que atrapalha dentro de uma linha flex
-// (a largura fixa de "UI" perde pro w-full na cascata do Tailwind e a
-// linha inteira desalinha). Nas linhas de ponto usamos essa variante sem
-// largura fixa, deixando flex-1/w-20 decidirem o tamanho de cada campo.
-const rowInputClass = inputClass.replace('w-full ', '')
 
 interface MapaBotoxEditorProps {
   clienteNome: string
@@ -23,19 +17,32 @@ export function MapaBotoxEditor({ clienteNome, mapaExistente, onClose, onSave }:
   const [produto, setProduto] = useState(mapaExistente?.produto ?? '')
   const [data, setData] = useState(mapaExistente?.data ?? new Date().toISOString().slice(0, 10))
   const [observacoes, setObservacoes] = useState(mapaExistente?.observacoes ?? '')
+  const [pontoAtivoId, setPontoAtivoId] = useState<string | null>(null)
 
   const totalUnidades = pontos.reduce((sum, p) => sum + (p.unidades ?? 0), 0)
+  const pontoAtivoIndex = pontos.findIndex((p) => p.id === pontoAtivoId)
+  const pontoAtivo = pontoAtivoIndex >= 0 ? pontos[pontoAtivoIndex] : null
 
   function handlePick(x: number, y: number) {
-    setPontos((prev) => [...prev, { id: newId(), x, y }])
+    const novo: PontoAplicacao = { id: newId(), x, y, unidades: 0 }
+    setPontos((prev) => [...prev, novo])
+    // Abre a caixa do ponto na hora, pra já pedir a quantidade de unidades.
+    setPontoAtivoId(novo.id)
   }
 
   function updatePonto(id: string, patch: Partial<PontoAplicacao>) {
     setPontos((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)))
   }
 
+  function ajustarUnidades(id: string, delta: number) {
+    setPontos((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, unidades: Math.max(0, (p.unidades ?? 0) + delta) } : p))
+    )
+  }
+
   function removerPonto(id: string) {
     setPontos((prev) => prev.filter((p) => p.id !== id))
+    if (pontoAtivoId === id) setPontoAtivoId(null)
   }
 
   function removerUltimo() {
@@ -55,25 +62,28 @@ export function MapaBotoxEditor({ clienteNome, mapaExistente, onClose, onSave }:
       <div className="flex-1 overflow-y-auto px-5 py-4 pb-28">
         <p className="mb-3 text-sm text-gray-500">
           Cliente: <span className="font-medium text-gray-800">{clienteNome}</span> — toque no rosto para marcar
-          cada ponto de aplicação.
+          um ponto novo, ou toque num número para editar.
         </p>
 
         <FaceDiagram onPick={handlePick}>
           {pontos.map((p, i) => (
-            <div
+            <button
               key={p.id}
-              className="absolute flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white shadow ring-2 ring-white"
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                setPontoAtivoId(p.id)
+              }}
+              className="absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white shadow ring-2 ring-white"
               style={{ left: `${p.x}%`, top: `${p.y}%` }}
             >
               {i + 1}
-            </div>
+            </button>
           ))}
         </FaceDiagram>
 
         <div className="mt-3 flex items-center justify-between">
-          <p className="text-sm text-gray-500">
-            {pontos.length} ponto(s) marcado(s){totalUnidades > 0 ? ` · ${totalUnidades} UI no total` : ''}
-          </p>
+          <p className="text-sm text-gray-500">{pontos.length} ponto(s) marcado(s)</p>
           {pontos.length > 0 && (
             <button onClick={removerUltimo} className="flex items-center gap-1 text-sm font-medium text-gray-500">
               <Undo2 size={14} /> Desfazer último
@@ -81,37 +91,40 @@ export function MapaBotoxEditor({ clienteNome, mapaExistente, onClose, onSave }:
           )}
         </div>
 
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="rounded-xl border border-gray-200 bg-white p-3">
+            <p className="mb-1 flex items-center gap-1 text-xs font-medium text-gray-500">
+              <Pill size={13} /> Medicamento
+            </p>
+            <input
+              className="w-full bg-transparent text-black placeholder:text-gray-400 focus:outline-none"
+              value={produto}
+              onChange={(e) => setProduto(e.target.value)}
+              placeholder="Ex: Botox, Dysport"
+            />
+          </div>
+          <div className="rounded-xl border border-brand-100 bg-brand-50 p-3">
+            <p className="mb-1 text-xs font-medium text-brand-700/70">Total aplicado</p>
+            <p className="text-lg font-bold text-brand-900">
+              {totalUnidades} UI <span className="text-xs font-normal text-brand-700/70">· {pontos.length} pt(s)</span>
+            </p>
+          </div>
+        </div>
+
         {pontos.length > 0 && (
           <div className="mt-4 space-y-2">
             {pontos.map((p, i) => (
-              <div key={p.id} className="flex items-center gap-2 rounded-xl bg-gray-50 p-3">
-                <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
+              <button
+                key={p.id}
+                onClick={() => setPontoAtivoId(p.id)}
+                className="flex w-full items-center gap-3 rounded-xl bg-gray-50 p-3 text-left"
+              >
+                <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
                   {i + 1}
                 </span>
-                <input
-                  className={`${rowInputClass} min-w-0 flex-1`}
-                  placeholder="Ex: Glabela, Testa, Pés de galinha"
-                  value={p.regiao ?? ''}
-                  onChange={(e) => updatePonto(p.id, { regiao: e.target.value })}
-                />
-                <input
-                  className={`${rowInputClass} w-20 flex-none`}
-                  inputMode="numeric"
-                  placeholder="UI"
-                  value={p.unidades ?? ''}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    updatePonto(p.id, { unidades: v ? parseFloat(v.replace(',', '.')) : undefined })
-                  }}
-                />
-                <button
-                  onClick={() => removerPonto(p.id)}
-                  className="flex-none rounded-full p-2 text-red-500 hover:bg-red-50"
-                  aria-label="Remover ponto"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
+                <span className="min-w-0 flex-1 truncate text-sm text-gray-700">{p.regiao || 'Toque para nomear a região'}</span>
+                <span className="flex-none text-sm font-semibold text-brand-700">{p.unidades ?? 0} UI</span>
+              </button>
             ))}
           </div>
         )}
@@ -120,15 +133,6 @@ export function MapaBotoxEditor({ clienteNome, mapaExistente, onClose, onSave }:
           <label className="block">
             <span className="mb-1 block text-sm font-medium text-gray-700">Data</span>
             <input type="date" className={inputClass} value={data} onChange={(e) => setData(e.target.value)} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium text-gray-700">Produto</span>
-            <input
-              className={inputClass}
-              value={produto}
-              onChange={(e) => setProduto(e.target.value)}
-              placeholder="Ex: Botox, Dysport"
-            />
           </label>
         </div>
         <label className="mt-4 block">
@@ -155,6 +159,60 @@ export function MapaBotoxEditor({ clienteNome, mapaExistente, onClose, onSave }:
           Salvar mapa
         </button>
       </div>
+
+      {pontoAtivo && (
+        <Modal
+          title={`Ponto ${pontoAtivoIndex + 1}`}
+          onClose={() => setPontoAtivoId(null)}
+          footer={
+            <>
+              <button
+                onClick={() => removerPonto(pontoAtivo.id)}
+                className="flex-1 rounded-lg border border-red-200 py-2.5 font-medium text-red-600"
+              >
+                Remover ponto
+              </button>
+              <button
+                onClick={() => setPontoAtivoId(null)}
+                className="flex-1 rounded-lg bg-brand-600 py-2.5 font-medium text-white"
+              >
+                Concluído
+              </button>
+            </>
+          }
+        >
+          <div className="mb-5">
+            <span className="mb-2 block text-center text-sm font-medium text-gray-700">Unidades aplicadas (UI)</span>
+            <div className="flex items-center justify-center gap-5">
+              <button
+                type="button"
+                onClick={() => ajustarUnidades(pontoAtivo.id, -1)}
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-300 text-gray-600 active:bg-gray-100"
+                aria-label="Diminuir unidades"
+              >
+                <Minus size={18} />
+              </button>
+              <span className="w-16 text-center text-3xl font-bold text-black">{pontoAtivo.unidades ?? 0}</span>
+              <button
+                type="button"
+                onClick={() => ajustarUnidades(pontoAtivo.id, 1)}
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-300 text-gray-600 active:bg-gray-100"
+                aria-label="Aumentar unidades"
+              >
+                <Plus size={18} />
+              </button>
+            </div>
+          </div>
+          <Field label="Região (opcional)">
+            <input
+              className={inputClass}
+              value={pontoAtivo.regiao ?? ''}
+              onChange={(e) => updatePonto(pontoAtivo.id, { regiao: e.target.value })}
+              placeholder="Ex: Glabela, Testa, Pés de galinha"
+            />
+          </Field>
+        </Modal>
+      )}
     </div>
   )
 }
