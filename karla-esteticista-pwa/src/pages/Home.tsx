@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState } from '../components/EmptyState'
 import { useData } from '../context/DataContext'
-import { formatCurrency, isSameMonth, todayISO } from '../utils'
+import { displayCurrency, isSameMonth, todayISO } from '../utils'
 
 export function Home() {
-  const { clientes, agendamentos, pagamentos, servicos, config } = useData()
+  const { clientes, agendamentos, pagamentos, servicos, config, valoresOcultos } = useData()
   const navigate = useNavigate()
 
   const hoje = todayISO()
@@ -44,7 +44,7 @@ export function Home() {
           </div>
           <div className="rounded-2xl bg-white p-4 shadow-sm">
             <Wallet size={18} className="mb-1 text-brand-600" />
-            <p className="text-2xl font-bold text-gray-900">{formatCurrency(faturamentoMes)}</p>
+            <p className="text-2xl font-bold text-gray-900">{displayCurrency(faturamentoMes, valoresOcultos)}</p>
             <p className="text-xs text-gray-500">Faturamento do mês</p>
           </div>
         </div>

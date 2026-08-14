@@ -6,7 +6,7 @@ import { Field, Modal, inputClass } from '../components/Modal'
 import { PageHeader } from '../components/PageHeader'
 import { useData } from '../context/DataContext'
 import type { FormaPagamento, Pagamento } from '../db/types'
-import { formatCurrency, formatDateBR, isSameMonth, todayISO } from '../utils'
+import { displayCurrency, formatDateBR, isSameMonth, todayISO } from '../utils'
 
 const formasPagamento: FormaPagamento[] = ['Dinheiro', 'Pix', 'Cartão de Débito', 'Cartão de Crédito', 'Outro']
 
@@ -19,7 +19,7 @@ const emptyForm = {
 }
 
 export function Financeiro() {
-  const { pagamentos, clientes, addPagamento, deletePagamento } = useData()
+  const { pagamentos, clientes, addPagamento, deletePagamento, valoresOcultos } = useData()
   const [mostrarForm, setMostrarForm] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [paraExcluir, setParaExcluir] = useState<Pagamento | null>(null)
@@ -73,11 +73,11 @@ export function Financeiro() {
       <div className="px-5 py-4">
         <div className="mb-6 grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-2xl font-bold text-gray-900">{formatCurrency(faturamentoMes)}</p>
+            <p className="text-2xl font-bold text-gray-900">{displayCurrency(faturamentoMes, valoresOcultos)}</p>
             <p className="text-xs text-gray-500">Este mês</p>
           </div>
           <div className="rounded-2xl bg-white p-4 shadow-sm">
-            <p className="text-2xl font-bold text-gray-900">{formatCurrency(faturamentoTotal)}</p>
+            <p className="text-2xl font-bold text-gray-900">{displayCurrency(faturamentoTotal, valoresOcultos)}</p>
             <p className="text-xs text-gray-500">Total geral</p>
           </div>
         </div>
@@ -95,7 +95,7 @@ export function Financeiro() {
                   </p>
                   {p.observacoes && <p className="text-sm text-gray-400">{p.observacoes}</p>}
                 </div>
-                <p className="flex-none font-semibold text-green-700">{formatCurrency(p.valor)}</p>
+                <p className="flex-none font-semibold text-green-700">{displayCurrency(p.valor, valoresOcultos)}</p>
                 <button
                   onClick={() => setParaExcluir(p)}
                   className="flex-none rounded-full p-2 text-red-500 hover:bg-red-50"

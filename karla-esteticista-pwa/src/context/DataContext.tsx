@@ -11,6 +11,7 @@ import type {
 } from '../db/types'
 
 const CONFIG_KEY = 'karla-config'
+const VALORES_OCULTOS_KEY = 'karla-valores-ocultos'
 
 const defaultConfig: ConfigNegocio = {
   nomeProfissional: 'Karla Neves',
@@ -27,6 +28,7 @@ interface DataContextValue {
   fotos: FotoRegistro[]
   mapasBotox: MapaBotox[]
   config: ConfigNegocio
+  valoresOcultos: boolean
 
   addCliente: (c: Omit<Cliente, 'id' | 'criadoEm'>) => Promise<Cliente>
   updateCliente: (id: string, c: Partial<Cliente>) => Promise<void>
@@ -51,6 +53,7 @@ interface DataContextValue {
   deleteMapaBotox: (id: string) => Promise<void>
 
   updateConfig: (c: Partial<ConfigNegocio>) => void
+  toggleValoresOcultos: () => void
 }
 
 const DataContext = createContext<DataContextValue | null>(null)
@@ -71,6 +74,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       return defaultConfig
     }
   })
+  const [valoresOcultos, setValoresOcultos] = useState<boolean>(() => localStorage.getItem(VALORES_OCULTOS_KEY) === '1')
 
   useEffect(() => {
     let cancelled = false
@@ -243,6 +247,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const toggleValoresOcultos = useCallback(() => {
+    setValoresOcultos((prev) => {
+      const next = !prev
+      localStorage.setItem(VALORES_OCULTOS_KEY, next ? '1' : '0')
+      return next
+    })
+  }, [])
+
   const value = useMemo<DataContextValue>(
     () => ({
       loading,
@@ -253,6 +265,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       fotos,
       mapasBotox,
       config,
+      valoresOcultos,
       addCliente,
       updateCliente,
       deleteCliente,
@@ -269,7 +282,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addMapaBotox,
       updateMapaBotox,
       deleteMapaBotox,
-      updateConfig
+      updateConfig,
+      toggleValoresOcultos
     }),
     [
       loading,
@@ -280,6 +294,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       fotos,
       mapasBotox,
       config,
+      valoresOcultos,
       addCliente,
       updateCliente,
       deleteCliente,
@@ -296,7 +311,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addMapaBotox,
       updateMapaBotox,
       deleteMapaBotox,
-      updateConfig
+      updateConfig,
+      toggleValoresOcultos
     ]
   )
 

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Field, inputClass } from '../components/Modal'
 import { useData } from '../context/DataContext'
+import { formatTelefoneInput } from '../utils'
 
 export function Configuracoes() {
   const { config, updateConfig } = useData()
@@ -46,10 +47,11 @@ export function Configuracoes() {
           </Field>
           <Field label="Telefone de contato">
             <input
+              inputMode="numeric"
               className={inputClass}
               value={telefone}
-              onChange={(e) => setTelefone(e.target.value)}
-              placeholder="Ex: (11) 91234-5678"
+              onChange={(e) => setTelefone(formatTelefoneInput(e.target.value))}
+              placeholder="Ex: 11 91234-5678"
             />
           </Field>
           <button onClick={salvar} className="w-full rounded-lg bg-brand-600 py-2.5 font-medium text-white">

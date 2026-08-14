@@ -8,6 +8,7 @@ import { PageHeader } from '../components/PageHeader'
 import { PhotoCapture } from '../components/PhotoCapture'
 import { useData } from '../context/DataContext'
 import type { Cliente } from '../db/types'
+import { formatTelefoneInput } from '../utils'
 
 const emptyForm = {
   nome: '',
@@ -199,10 +200,11 @@ export function Clientes() {
           </Field>
           <Field label="Telefone">
             <input
+              inputMode="numeric"
               className={inputClass}
               value={form.telefone}
-              onChange={(e) => setForm((f) => ({ ...f, telefone: e.target.value }))}
-              placeholder="Ex: (11) 91234-5678"
+              onChange={(e) => setForm((f) => ({ ...f, telefone: formatTelefoneInput(e.target.value) }))}
+              placeholder="Ex: 11 91234-5678"
             />
           </Field>
           <Field label="Data de nascimento">
