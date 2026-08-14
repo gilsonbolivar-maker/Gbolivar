@@ -25,16 +25,23 @@ export function Home() {
 
   return (
     <div>
-      <PageHeader title={`Olá, ${config.nomeProfissional}`} subtitle={config.nomeNegocio} />
+      <PageHeader title={config.nomeNegocio} subtitle={`Olá, ${config.nomeProfissional}`} />
 
       <div className="px-5 py-4">
-        <button
-          onClick={() => navigate('/clientes?novo=1')}
-          className="mb-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3.5 font-semibold text-white shadow-sm active:bg-brand-700"
-        >
-          <UserPlus size={20} />
-          + Nova Cliente
-        </button>
+        <div className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-100 via-brand-50 to-white p-6 shadow-sm">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-brand-600">{config.nomeNegocio}</p>
+          <h2 className="text-balance text-2xl font-bold leading-tight text-gray-900">
+            Cada cliente, com cuidado e organização
+          </h2>
+          <p className="mt-2 text-sm text-gray-600">Cadastros, agenda e financeiro em um só lugar.</p>
+          <button
+            onClick={() => navigate('/clientes?novo=1')}
+            className="mt-5 flex items-center gap-2 rounded-full bg-brand-600 px-5 py-3 font-semibold text-white shadow-sm active:bg-brand-700"
+          >
+            <UserPlus size={18} />
+            Nova Cliente
+          </button>
+        </div>
 
         <div className="mb-6 grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-white p-4 shadow-sm">

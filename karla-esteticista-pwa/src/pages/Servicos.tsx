@@ -1,4 +1,4 @@
-import { Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Droplet, Flower2, Gem, Plus, Scissors, Sparkles, Trash2, Wind } from 'lucide-react'
 import { useState } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EmptyState } from '../components/EmptyState'
@@ -9,6 +9,11 @@ import type { Servico } from '../db/types'
 import { formatCurrency } from '../utils'
 
 const emptyForm = { nome: '', categoria: '', preco: '', duracaoMinutos: '', descricao: '' }
+
+// Ícones decorativos, alternados por posição — o app não sabe categorizar
+// o serviço automaticamente, mas o efeito visual (cartão com ícone,
+// parecido com um cardápio) fica igual ao da referência.
+const iconesServico = [Sparkles, Droplet, Flower2, Wind, Gem, Scissors]
 
 export function Servicos() {
   const { servicos, addServico, updateServico, deleteServico } = useData()
@@ -73,29 +78,35 @@ export function Servicos() {
       />
 
       <div className="px-5 py-4">
+        <h2 className="mb-3 font-bold text-gray-900">Nossos Serviços</h2>
         {servicos.length === 0 ? (
           <EmptyState icon={Sparkles} title="Nenhum serviço cadastrado" subtitle='Toque em "+" para adicionar o catálogo de procedimentos.' />
         ) : (
-          <div className="space-y-2">
-            {servicos.map((s) => (
-              <div key={s.id} className="flex items-center gap-3 rounded-xl bg-white p-3.5 shadow-sm">
-                <div className="min-w-0 flex-1" onClick={() => abrirEdicao(s)}>
-                  <p className="truncate font-medium text-gray-900">{s.nome}</p>
-                  <p className="text-sm text-gray-500">
-                    {formatCurrency(s.preco)}
-                    {s.duracaoMinutos ? ` · ${s.duracaoMinutos} min` : ''}
-                    {s.categoria ? ` · ${s.categoria}` : ''}
-                  </p>
+          <div className="grid grid-cols-2 gap-3">
+            {servicos.map((s, i) => {
+              const Icon = iconesServico[i % iconesServico.length]
+              return (
+                <div key={s.id} className="relative rounded-2xl bg-white p-4 text-center shadow-md">
+                  <button
+                    onClick={() => setParaExcluir(s)}
+                    className="absolute -right-1.5 -top-1.5 rounded-full bg-red-600 p-1 text-white shadow"
+                    aria-label={`Excluir ${s.nome}`}
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                  <button className="flex w-full flex-col items-center gap-2" onClick={() => abrirEdicao(s)}>
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-brand-600">
+                      <Icon size={26} />
+                    </span>
+                    <span className="text-sm font-semibold leading-tight text-gray-900">{s.nome}</span>
+                    <span className="text-xs text-gray-500">
+                      {formatCurrency(s.preco)}
+                      {s.duracaoMinutos ? ` · ${s.duracaoMinutos} min` : ''}
+                    </span>
+                  </button>
                 </div>
-                <button
-                  onClick={() => setParaExcluir(s)}
-                  className="flex-none rounded-full p-2 text-red-500 hover:bg-red-50"
-                  aria-label={`Excluir ${s.nome}`}
-                >
-                  <Trash2 size={18} />
-                </button>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
